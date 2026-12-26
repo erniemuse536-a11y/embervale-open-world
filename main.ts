@@ -31,6 +31,19 @@ const shotCount = readdirSync(join(here, 'screenshots')).filter((name) => /\.(pn
 if (shotCount < 3) {
   throw new Error(`Embervale entry needs at least 3 screenshots, found ${shotCount}`);
 }
+// The dossier only carries a handful of pictures, so I check the ceiling
+// here as well as the floor: handing in a fifth shot would just make the
+// builder refuse the whole entry later, with a less obvious message.
+const screenshotCeiling = 4;
+if (shotCount > screenshotCeiling) {
+  throw new Error(
+    `Embervale entry has ${shotCount} screenshots, but the dossier cap allows at most ${screenshotCeiling}; remove the extras from screenshots/ before handing in`,
+  );
+}
+// A quick size note for whoever reads the local run log: the module that
+// holds the whole game should stay a single reasonably sized file.
+const mainModuleBytes = lstatSync(join(here, 'game/src/main.js')).size;
+console.log(`Embervale: game/src/main.js weighs ${(mainModuleBytes / 1024).toFixed(1)} KiB (${mainModuleBytes} bytes)`);
 console.log(`Embervale: handing in game/ with ${shotCount} screenshots to ${out}`);
 
 mkdirSync(out, { recursive: true });
