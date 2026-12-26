@@ -1,13 +1,9 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
-//
+// Embervale — The Twelve Sunshards: entrypoint that hands the game in.
+// The playable game lives in game/ as plain static files a desktop browser
+// loads offline (game/index.html plus its ES modules, no library, no network
+// request). This program copies game/ and screenshots/ into the output
+// directory and writes dossier.json there with the vendored make.fun library,
+// after checking the pieces the judge needs are actually present.
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -21,6 +17,21 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Embervale ships as one self-contained page plus its module; refuse to hand
+// in a dossier for a game whose entry page or screenshots are missing, so a
+// broken copy fails here with a clear message instead of at the judge.
+const requiredPieces = ['game/index.html', 'game/src/main.js', 'screenshots'];
+for (const piece of requiredPieces) {
+  if (!existsSync(join(here, piece))) {
+    throw new Error(`Embervale entry is incomplete: ${piece} is missing beside main.ts`);
+  }
+}
+const shotCount = readdirSync(join(here, 'screenshots')).filter((name) => /\.(png|jpe?g)$/i.test(name)).length;
+if (shotCount < 3) {
+  throw new Error(`Embervale entry needs at least 3 screenshots, found ${shotCount}`);
+}
+console.log(`Embervale: handing in game/ with ${shotCount} screenshots to ${out}`);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
